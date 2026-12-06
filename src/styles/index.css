@@ -737,8 +737,7 @@ button {
   height: 100%;
   object-fit: cover;
   object-position: 80% center;
-  opacity: 0;
-  transition: opacity 420ms ease;
+  opacity: 1;
   will-change: opacity;
 }
 

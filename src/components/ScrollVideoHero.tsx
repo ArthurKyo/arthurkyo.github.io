@@ -270,6 +270,7 @@ export function ScrollVideoHero({ reducedMotion, onOpenCv }: ScrollVideoHeroProp
         <video
           ref={videoRef}
           src={HERO_VIDEO_URL}
+          poster="./og-cover.jpg"
           preload="auto"
           muted
           playsInline

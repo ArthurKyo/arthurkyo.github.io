@@ -1,3 +1,9 @@
+@property --border-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 137deg;
+}
+
 :root {
   --bg-top: #5698bc;
   --bg-mid: #327397;
@@ -718,6 +724,7 @@ button {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   width: 100%;
   overflow: hidden;
   background: transparent;
@@ -1275,10 +1282,10 @@ button {
   .wild-pill-video {
     min-width: 100%;
     width: 100%;
-    height: calc((100vw - 40px) / 1.85);
-    top: 50%;
+    height: 100%;
+    top: 0;
     left: 0;
-    transform: translateY(-50%);
+    transform: none;
   }
 
   .wild-footer-bar {
@@ -1633,6 +1640,55 @@ button {
 
 .vante-skip-link {
   pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .vante-track {
+    height: 340vh;
+  }
+
+  .vante-hl {
+    font-size: clamp(34px, 12.2vw, 62px);
+  }
+
+  .vante-l1 span {
+    margin-right: 8vw;
+  }
+
+  .vante-l2 span {
+    margin-left: 8vw;
+  }
+
+  .vante-top-hint {
+    top: 82px;
+    font-size: 0.62rem;
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .vante-cross {
+    left: 18px;
+    right: 18px;
+  }
+
+  .vante-bottom-hud {
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .vante-hud-mono {
+    display: none;
+  }
+
+  .vante-grid-ready-pill {
+    font-size: 0.7rem;
+    padding: 5px 11px;
+  }
 }
 
 /* Compact Scannable Technical Catalog (Zero Text Wall) */
@@ -2324,6 +2380,16 @@ button {
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.22),
     0 20px 44px rgba(4, 14, 26, 0.36);
+}
+
+@media (hover: none) {
+  .glow-card-surface {
+    animation: glowAngleOrbit 9s linear infinite;
+  }
+
+  .glow-card-aura {
+    opacity: 0.5;
+  }
 }
 
 .glow-card-inner {
@@ -3374,6 +3440,15 @@ button {
   }
 }
 
+@keyframes glowAngleOrbit {
+  from {
+    --border-angle: 137deg;
+  }
+  to {
+    --border-angle: 497deg;
+  }
+}
+
 @keyframes clickRipple {
   0% {
     opacity: 0.9;
@@ -3536,6 +3611,8 @@ button {
 .motion-reduced .dog-tail,
 .motion-reduced .leg-front,
 .motion-reduced .leg-back,
+.motion-reduced .dog-leg,
+.motion-reduced .glow-card-surface,
 .motion-reduced .paw-dust {
   animation: none !important;
   transition: none !important;

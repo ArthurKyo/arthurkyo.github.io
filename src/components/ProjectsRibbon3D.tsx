@@ -1,5 +1,5 @@
 import { ArrowDown } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OTHER_REPOS, PROJECTS, ProjectItem } from '../data/portfolioData';
 import { dispatchCursorPill } from './InteractiveCursor';
@@ -348,20 +348,8 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
   const onSelectRef = useRef(onSelectProject);
   onSelectRef.current = onSelectProject;
 
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
-  );
-
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (reducedMotion || !isDesktop) {
+    if (reducedMotion) {
       dispatchCursorPill(null);
       return;
     }
@@ -371,11 +359,13 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
     const stage = stageRef.current;
     if (!canvas || !track || !stage) return;
 
+    const isCompactViewport = window.innerWidth < 768;
+
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !isCompactViewport,
         alpha: true,
         powerPreference: 'high-performance',
       });
@@ -434,15 +424,17 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
     const CARD_H = 1.32;
     const GAP = 0.035;
     const STEP = CARD_W + GAP;
-    const NX = 18;
+    const NX = isCompactViewport ? 14 : 18;
     const NY = 2;
+    const texW = isCompactViewport ? 720 : 960;
+    const texH = isCompactViewport ? 450 : 600;
 
     let disposed = false;
     let scheduleRenderRef: () => void = () => {};
     const cards: CardRuntime[] = RIBBON_WORK.map((item, i) => {
       const offscreen = document.createElement('canvas');
-      offscreen.width = 960;
-      offscreen.height = 600;
+      offscreen.width = texW;
+      offscreen.height = texH;
       paintCardCanvas(offscreen, item, null);
 
       const tex = new THREE.CanvasTexture(offscreen);
@@ -506,7 +498,8 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
       W = stage.clientWidth || window.innerWidth;
       H = stage.clientHeight || window.innerHeight;
       asp = W / H;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      const maxDpr = W < 768 ? 1.25 : 1.5;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       renderer.setSize(W, H, false);
       camera.aspect = asp;
       camera.fov = asp < 16 / 9 ? (Math.atan(0.561 / asp) * 360) / Math.PI : FOV;
@@ -523,16 +516,16 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
     const gridPoseMetrics = (i: number) => {
       const vh = 2 * GZ * tanH;
       const vw = vh * asp;
-      const gw = vw * (cols === 3 ? 0.74 : 0.88);
-      const gap = gw * 0.022;
+      const gw = vw * (cols === 3 ? 0.74 : 0.9);
+      const gap = gw * (cols === 3 ? 0.022 : 0.032);
       const cw = (gw - gap * (cols - 1)) / cols;
       const ch = cw / (CARD_W / CARD_H);
-      const gh = ch * rows + gap * 1.55 * (rows - 1);
+      const gh = ch * rows + gap * (cols === 3 ? 1.55 : 1.35) * (rows - 1);
       const c = i % cols;
       const r = Math.floor(i / cols);
       return {
         x: -gw / 2 + cw / 2 + c * (cw + gap),
-        y: gh / 2 - ch / 2 - r * (ch + gap * 1.55),
+        y: gh / 2 - ch / 2 - r * (ch + gap * (cols === 3 ? 1.55 : 1.35)),
         w: cw,
         h: ch,
         vw,
@@ -706,6 +699,7 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       const hit = hitTest(e.clientX, e.clientY);
       if (hit !== hoveredCard) {
         if (hoveredCard) hoveredCard.hoverTarget = 0;
@@ -816,9 +810,9 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
       });
       renderer.dispose();
     };
-  }, [isDesktop, reducedMotion]);
+  }, [reducedMotion]);
 
-  if (reducedMotion || !isDesktop) {
+  if (reducedMotion) {
     return null;
   }
 
@@ -855,7 +849,7 @@ export function ProjectsRibbon3D({ reducedMotion, onSelectProject }: ProjectsRib
           <span className="vante-hud-mono">THREE.JS · CATMULL-ROM RAIL · GLSL</span>
 
           <div ref={gridHintRef} className="vante-grid-ready-pill liquid-chip">
-            Clique em qualquer projeto para explorar a arquitetura
+            Toque ou clique em qualquer projeto para explorar
           </div>
 
           <a href="#catalogo-projetos" className="vante-skip-link liquid-tool-btn">

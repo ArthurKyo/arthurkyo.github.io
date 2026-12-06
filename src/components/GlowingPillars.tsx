@@ -54,7 +54,8 @@ function GlowingFeatureCard({
       initial={reducedMotion ? false : { opacity: 0, y: 26 }}
       whileInView={{ opacity: 1, y: 0 }}
       whileHover={reducedMotion ? undefined : { y: -5 }}
-      viewport={{ once: true, amount: 0.25 }}
+      whileTap={reducedMotion ? undefined : { scale: 0.985 }}
+      viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1], delay: reducedMotion ? 0 : delay }}
       onPointerMove={handlePointerMove}
       className="glow-card-wrap"

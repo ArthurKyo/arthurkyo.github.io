@@ -304,13 +304,16 @@ export function WildManifesto({ reducedMotion }: WildManifestoProps) {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             triggerReveal();
-            video?.play().catch(() => {});
+            if (video) {
+              if (video.readyState < 2) video.load();
+              video.play().catch(() => {});
+            }
           } else {
             video?.pause();
           }
         }
       },
-      { threshold: 0.25 },
+      { threshold: 0.08, rootMargin: '0px 0px -20px 0px' },
     );
 
     observer.observe(section);
@@ -385,10 +388,16 @@ export function WildManifesto({ reducedMotion }: WildManifestoProps) {
                 className="wild-pill-video"
                 src={WILD_VIDEO_URL}
                 poster={WILD_POSTER_URL}
+                autoPlay
                 muted
                 loop
                 playsInline
-                preload="none"
+                preload="metadata"
+                onCanPlay={() => {
+                  if (!reducedMotion && hasPlayedRef.current) {
+                    videoRef.current?.play().catch(() => {});
+                  }
+                }}
                 aria-hidden="true"
               />
               <div ref={hairlineRef} className="wild-hairline-overlay" aria-hidden="true" />

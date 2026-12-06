@@ -30,12 +30,17 @@ export function ScrollVideoHero({ reducedMotion, onOpenCv }: ScrollVideoHeroProp
     const video = videoRef.current;
     if (!stage || !video) return;
 
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
     video.pause();
 
     let duration = 0;
     let targetProgress = 0;
     let smoothProgress = 0;
     let rafId = 0;
+    let playBlocked = false;
+    let touchUnlocked = false;
 
     const computeScrollProgress = () => {
       const rect = stage.getBoundingClientRect();
@@ -90,14 +95,21 @@ export function ScrollVideoHero({ reducedMotion, onOpenCv }: ScrollVideoHeroProp
       );
       const delta = targetTime - video.currentTime;
 
-      if (delta > 0.045 && delta < 2.4) {
+      if (!playBlocked && delta > 0.045 && delta < 2.4) {
         const rate = Math.min(4.0, Math.max(0.85, delta * 3.6));
         if (Math.abs(video.playbackRate - rate) > 0.08) {
           video.playbackRate = rate;
         }
         if (video.paused && video.readyState >= 2) {
           video.play().catch(() => {
-            if (!video.seeking) video.currentTime = targetTime;
+            playBlocked = true;
+            if (!video.seeking) {
+              try {
+                video.currentTime = targetTime;
+              } catch {
+                // Ignore seek error
+              }
+            }
           });
         }
         return true;
@@ -199,12 +211,38 @@ export function ScrollVideoHero({ reducedMotion, onOpenCv }: ScrollVideoHeroProp
     }
 
     const onLoadedData = () => {
+      if (!duration && Number.isFinite(video.duration)) {
+        duration = video.duration;
+      }
       videoReadyRef.current = true;
       setVideoReady(true);
     };
+
+    // iOS Safari / Android mobile touch unlock: primes decoder on first tap/scroll gesture
+    const onFirstTouch = () => {
+      if (touchUnlocked || reducedMotion) return;
+      touchUnlocked = true;
+      playBlocked = false;
+      if (video.readyState < 2) {
+        video.load();
+      }
+      video
+        .play()
+        .then(() => {
+          video.pause();
+          scheduleTick();
+        })
+        .catch(() => {
+          playBlocked = true;
+          scheduleTick();
+        });
+    };
+
     video.addEventListener('loadedmetadata', onLoadedMetadata);
     video.addEventListener('loadeddata', onLoadedData);
+    video.addEventListener('canplay', onLoadedData);
     video.addEventListener('seeked', onSeeked);
+    window.addEventListener('touchstart', onFirstTouch, { passive: true, once: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
 
@@ -213,7 +251,9 @@ export function ScrollVideoHero({ reducedMotion, onOpenCv }: ScrollVideoHeroProp
       video.pause();
       video.removeEventListener('loadedmetadata', onLoadedMetadata);
       video.removeEventListener('loadeddata', onLoadedData);
+      video.removeEventListener('canplay', onLoadedData);
       video.removeEventListener('seeked', onSeeked);
+      window.removeEventListener('touchstart', onFirstTouch);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };

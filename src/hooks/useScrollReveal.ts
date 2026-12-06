@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-export function useScrollReveal<T extends HTMLElement>(threshold = 0.14) {
+export function useScrollReveal<T extends HTMLElement>(threshold = 0.02) {
   const ref = useRef<T | null>(null);
   const [visible, setVisible] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -11,6 +11,9 @@ export function useScrollReveal<T extends HTMLElement>(threshold = 0.14) {
     const el = ref.current;
     if (!el || visible) return;
 
+    // Cap threshold low so tall stacked mobile sections always reveal reliably
+    const effectiveThreshold = Math.min(threshold, 0.04);
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -18,7 +21,7 @@ export function useScrollReveal<T extends HTMLElement>(threshold = 0.14) {
           observer.disconnect();
         }
       },
-      { threshold, rootMargin: '0px 0px -48px 0px' },
+      { threshold: effectiveThreshold, rootMargin: '0px 0px -20px 0px' },
     );
 
     observer.observe(el);
